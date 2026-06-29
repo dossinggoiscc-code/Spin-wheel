@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yono's Cute Lucky Wheel</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;700&display=swap');
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #ffe6f2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        h1 {
+            font-family: 'Fredoka One', cursive;
+            color: #ff66a3;
+            text-shadow: 2px 2px #fff;
+            margin-bottom: 5px;
+            font-size: 2.5rem;
+        }
+
+        .subtitle {
+            color: #777;
+            margin-bottom: 25px;
+            font-weight: bold;
+        }
+
+        /* Container Roda */
+        .wheel-container {
+            position: relative;
+            width: 450px;
+            height: 450px;
+            margin-bottom: 30px;
+            filter: drop-shadow(0px 8px 15px rgba(255, 102, 163, 0.3));
+        }
+
+        /* Jarum Penunjuk */
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 45px;
+            height: 45px;
+            background: #ff3385;
+            z-index: 10;
+            clip-path: polygon(50% 100%, 0 0, 100% 0);
+            filter: drop-shadow(0px 3px 2px rgba(0,0,0,0.2));
+        }
+
+        /* Kanvas Roda */
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 12px solid #fff;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+            transition: transform 5s cubic-bezier(0.1, 0.8, 0.1, 1);
+        }
+
+        /* Patung Yono di Tengah Roda */
+        .yono-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90px;
+            height: 90px;
+            background-color: #fff;
+            border-radius: 50%;
+            border: 5px solid #ff99cc;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            cursor: pointer;
+        }
+
+        /* Grafik Patung Yono Comel (CSS Art) */
+        .yono-doll {
+            position: relative;
+            width: 60px;
+            height: 60px;
+            background: #f7f9fa;
+            border-radius: 50% 50% 45% 45%;
+        }
+        /* Telinga Yono */
+        .yono-doll::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 5px;
+            width: 16px;
+            height: 20px;
+            background: #f7f9fa;
+            border-radius: 50% 50% 0 0;
+            transform: rotate(-20px);
+            box-shadow: 34px 6px 0 #f7f9fa; /* Telinga kanan */
+        }
+        /* Muka & Pipi Merah */
+        .yono-doll .eyes {
+            position: absolute;
+            top: 25px;
+            left: 12px;
+            width: 6px;
+            height: 6px;
+            background: #333;
+            border-radius: 50%;
+            box-shadow: 30px 0 0 #333;
+        }
+        .yono-doll .blush {
+            position: absolute;
+            top: 30px;
+            left: 6px;
+            width: 10px;
+            height: 6px;
+            background: #ffb3d9;
+            border-radius: 50%;
+            box-shadow: 38px 0 0 #ffb3d9;
+        }
+        .yono-doll .mouth {
+            position: absolute;
+            top: 28px;
+            left: 27px;
+            width: 6px;
+            height: 4px;
+            border: 2px solid #333;
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+        }
+
+        /* Butang Spin */
+        .spin-btn {
+            background: linear-gradient(135deg, #ff66a3 0%, #ff3385 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            font-family: 'Fredoka One', cursive;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(255, 51, 133, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .spin-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 7px 20px rgba(255, 51, 133, 0.6);
+        }
+
+        .spin-btn:disabled {
+            background: #ccc;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Popup Keputusan */
+        .popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.7);
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            border: 4px solid #ff99cc;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            z-index: 100;
+            text-align: center;
+            opacity: 0;
+            transition: all 0.3s ease-in-out;
+        }
+
+        .popup.show {
+            display: block;
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .popup h2 {
+            font-family: 'Fredoka One', cursive;
+            color: #ff3385;
+            margin-top: 0;
+        }
+
+        .popup button {
+            background: #ff99cc;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .overlay {
+            display: none;
+            position: fixed;
+            top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.3);
+            z-index: 99;
+        }
+        .overlay.show { display: block; }
+    </style>
+</head>
+<body>
+
+    <h1>Yono's Lucky Wheel!</h1>
+    <div class="subtitle">Pusing untuk dapatkan hadiah comel anda! 🌸</div>
+
+    <div class="wheel-container">
+        <div class="pointer"></div>
+        <canvas id="wheel" width="450" height="450"></canvas>
+        <div class="yono-center" onclick="startSpin()">
+            <div class="yono-doll">
+                <div class="eyes"></div>
+                <div class="blush"></div>
+                <div class="mouth"></div>
+            </div>
+        </div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" onclick="startSpin()">SPIN SEKARANG!</button>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="popup" id="popup">
+        <h2>Tahniah! 🎉</h2>
+        <p id="resultText">Anda mendapat sesuatu!</p>
+        <button onclick="closePopup()">Yay!</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spinBtn');
+        const popup = document.getElementById('popup');
+        const overlay = document.getElementById('overlay');
+        const resultText = document.getElementById('resultText');
+
+        // Senarai 15 Item (Hadiah Misteri diletakkan 1 slot sahaja)
+        const items = [
+            "Beg Comel", "Kipas Tangan", "Kipas Bateri", "Note Book", "Botol Air",
+            "Beg Comel", "Kipas Tangan", "Kipas Bateri", "Note Book", "Botol Air",
+            "Beg Comel", "Kipas Tangan", "Kipas Bateri", "Note Book", "⚠️ HADIAH MISTERI ⚠️"
+        ];
+
+        const numSlots = items.length;
+        const arc = Math.PI * 2 / numSlots;
+        let currentRotation = 0;
+
+        // Warna Pastel Comel untuk setiap slot
+        const colors = [
+            "#ffb3ba", "#ffdfba", "#ffffba", "#baffc9", "#bae1ff",
+            "#e8ceff", "#ffc6ff", "#ffb3ba", "#ffdfba", "#ffffba",
+            "#baffc9", "#bae1ff", "#e8ceff", "#ffc6ff", "#ff4d94" // Slot 15 (Hadiah Misteri) warna pink pekat
+        ];
+
+        // Lukis Roda
+        function drawWheel() {
+            const radius = canvas.width / 2;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < numSlots; i++) {
+                const angle = i * arc;
+                
+                // Lukis pecahan slot
+                ctx.fillStyle = colors[i];
+                ctx.beginPath();
+                ctx.moveTo(radius, radius);
+                ctx.arc(radius, radius, radius - 10, angle, angle + arc);
+                ctx.lineTo(radius, radius);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Teks Hadiah
+                ctx.save();
+                ctx.fillStyle = (i === 14) ? "#ffffff" : "#555555"; // Teks putih untuk hadiah misteri supaya kontra
+                ctx.font = "bold 13px 'Quicksand'";
+                ctx.translate(radius, radius);
+                ctx.rotate(angle + arc / 2);
+                ctx.textAlign = "right";
+                
+                // Potong teks jika terlalu panjang
+                let text = items[i];
+                ctx.fillText(text, radius - 25, 5);
+                ctx.restore();
+            }
+        }
+
+        // Fungsi pusingan roda dengan sistem "Rigged" (Hadiah Misteri sangat susah dapat)
+        function startSpin() {
+            spinBtn.disabled = true;
+            
+            // --- SISTEM KEBARANGKALIAN (SANGAT SUSAH DAPAT HADIAH MISTERI) ---
+            // Kita beri peratusan: Hadiah Misteri hanya ada 1% peluang untuk dipilih. 
+            // 99% lagi peluang akan diagihkan kepada slot 1 hingga 14.
+            
+            let targetSlot;
+            const rate = Math.random() * 100;
+
+            if (rate <= 1) { 
+                // 1% Peluang sahaja untuk menang Hadiah Misteri (Slot ke-15, index 14)
+                targetSlot = 14; 
+            } else {
+                // 99% Peluang akan dapat slot biasa (Index 0 hingga 13)
+                targetSlot = Math.floor(Math.random() * 14);
+            }
+
+            // Kira darjah pusingan untuk berhenti tepat pada slot sasaran
+            // Roda berputar mengikut arah jam, penunjuk berada di atas (270 darjah / -Math.PI/2)
+            const degreesPerSlot = 360 / numSlots;
+            
+            // Tentukan sudut berhenti di tengah-tengah slot yang dipilih
+            const targetAngle = 270 - (targetSlot * degreesPerSlot) - (degreesPerSlot / 2);
+            
+            // Tambah pusingan minimum (5 hingga 10 pusingan penuh) supaya nampak dramatik
+            const extraRotations = (5 + Math.floor(Math.random() * 5)) * 360;
+            const finalDegrees = extraRotations + targetAngle;
+
+            // Gerakkan roda menggunakan CSS Transition
+            canvas.style.transform = `rotate(${finalDegrees}deg)`;
+
+            // Tunggu animasi tamat (5 saat) untuk paparkan keputusan
+            setTimeout(() => {
+                let dipilih = items[targetSlot];
+                if(targetSlot === 14) {
+                    resultText.innerHTML = `🌟 OMG! Anda sangat bertuah! Anda berjaya memenangi <strong>${dipilih}</strong>!! 🌟`;
+                } else {
+                    resultText.innerHTML = `Anda mendapat <strong>${dipilih}</strong>! Cuba lagi untuk Hadiah Misteri! 💕`;
+                }
+                
+                // Papar Popup
+                popup.classList.add('show');
+                overlay.classList.add('show');
+            }, 5000);
+        }
+
+        function closePopup() {
+            popup.classList.remove('show');
+            overlay.classList.remove('show');
+            spinBtn.disabled = false;
+            // Reset kedudukan grafik roda tanpa animasi
+            canvas.style.transition = 'none';
+            canvas.style.transform = 'rotate(0deg)';
+            // Kembalikan fungsi animasi selepas reset
+            setTimeout(() => {
+                canvas.style.transition = 'transform 5s cubic-bezier(0.1, 0.8, 0.1, 1)';
+            }, 50);
+        }
+
+        // Lukis roda buat kali pertama apabila aplikasi dibuka
+        drawWheel();
+    </script>
+</body>
+</html>
